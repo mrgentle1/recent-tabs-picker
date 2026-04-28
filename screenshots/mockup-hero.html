@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Recent Tabs Picker — hero</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --text: #1f2937;
+    --muted: #64748b;
+    --accent: #4f46e5;
+  }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .page {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 48px 56px;
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 48px;
+  }
+  .sidebar-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin: 0 0 12px;
+  }
+  .nav-item {
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+  .nav-item.active {
+    background: #eef2ff;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .breadcrumb {
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: 34px;
+    margin: 0 0 12px;
+    letter-spacing: -0.01em;
+  }
+  .lede {
+    color: var(--muted);
+    font-size: 16px;
+    margin: 0 0 20px;
+  }
+  .tag {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    background: #eef2ff;
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 500;
+    margin-right: 6px;
+  }
+  h2 {
+    font-size: 20px;
+    margin: 28px 0 10px;
+  }
+  p {
+    line-height: 1.7;
+    font-size: 15px;
+    color: #374151;
+    margin: 0 0 14px;
+  }
+  pre {
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 16px 18px;
+    border-radius: 8px;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow: hidden;
+    margin: 0;
+  }
+  .k { color: #c084fc; }
+  .s { color: #86efac; }
+  .f { color: #60a5fa; }
+  .c { color: #64748b; font-style: italic; }
+
+  /* ---- Overlay (copied from overlay.js) ---- */
+  .backdrop {
+    position: fixed; inset: 0; z-index: 999;
+    background: rgba(15, 18, 24, 0.72);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .row {
+    display: flex;
+    gap: 8px;
+    padding: 14px;
+    background: rgba(25, 28, 36, 0.92);
+    border-radius: 14px;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+  }
+  .card {
+    width: 140px;
+    background: rgba(55, 60, 74, 0.85);
+    border-radius: 8px;
+    padding: 8px;
+    border: 2px solid transparent;
+    position: relative;
+  }
+  .card.current::before {
+    content: '';
+    position: absolute;
+    top: 6px; right: 6px;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 6px rgba(74, 222, 128, 0.8);
+  }
+  .card.selected {
+    background: #ffffff;
+    border-color: #ffffff;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  }
+  .card.selected .title { color: #111827; }
+  .thumb {
+    width: 100%;
+    aspect-ratio: 124 / 78;
+    border-radius: 5px;
+    overflow: hidden;
+    background: #1b1e27;
+    position: relative;
+  }
+  .tc { position: absolute; inset: 0; }
+  .meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    color: #e6e8ef;
+    font-size: 12px;
+    line-height: 1.2;
+    height: 16px;
+  }
+  .fav {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    border-radius: 3px;
+  }
+  .title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #e6e8ef;
+    min-width: 0;
+    flex: 1;
+  }
+
+  /* ---- Mini "webpage" thumbnails ---- */
+  .tc.docs { background: #ffffff; padding: 6px; }
+  .tc.docs .h { font-size: 6.5px; font-weight: 700; color: #1e293b; margin-bottom: 4px; }
+  .tc.docs .l { height: 2px; background: #cbd5e1; border-radius: 1px; margin-bottom: 2px; }
+  .tc.docs .l.w70 { width: 70%; }
+  .tc.docs .l.w55 { width: 55%; }
+  .tc.docs .b { height: 16px; background: #e0e7ff; border-radius: 3px; margin-top: 5px; }
+
+  .tc.code { background: #0f172a; padding: 5px 6px; display: flex; flex-direction: column; gap: 2px; }
+  .tc.code .cl { height: 2.2px; border-radius: 1px; }
+  .tc.code .c1 { width: 60%; background: rgba(192, 132, 252, 0.55); }
+  .tc.code .c2 { width: 78%; background: rgba(134, 239, 172, 0.5); margin-left: 8px; }
+  .tc.code .c3 { width: 48%; background: rgba(96, 165, 250, 0.55); margin-left: 8px; }
+  .tc.code .c4 { width: 70%; background: rgba(251, 191, 36, 0.5); margin-left: 16px; }
+
+  .tc.search { background: #ffffff; padding: 5px 6px; }
+  .tc.search .bar { height: 6px; background: #f1f3f4; border-radius: 4px; margin-bottom: 5px; }
+  .tc.search .res { margin-bottom: 4px; }
+  .tc.search .rt { height: 3px; background: #1a73e8; border-radius: 1px; margin-bottom: 1px; }
+  .tc.search .ru { height: 2px; background: #0f9d58; border-radius: 1px; margin-bottom: 2px; }
+  .tc.search .rd { height: 1.5px; background: #d1d5db; border-radius: 1px; margin-bottom: 1px; }
+
+  .tc.qa { background: #f4f6f8; padding: 5px 6px; }
+  .tc.qa .q { height: 3px; background: #1e293b; width: 85%; border-radius: 1px; margin-bottom: 4px; }
+  .tc.qa .tags { display: flex; gap: 3px; margin-bottom: 4px; }
+  .tc.qa .tg { height: 4px; width: 14px; border-radius: 2px; }
+  .tc.qa .a { height: 1.5px; background: #94a3b8; border-radius: 1px; margin-top: 1.5px; }
+
+  .tc.video { background: #18181b; display: flex; align-items: center; justify-content: center; }
+  .tc.video .play {
+    width: 0; height: 0;
+    border-left: 16px solid rgba(255, 255, 255, 0.92);
+    border-top: 10px solid transparent;
+    border-bottom: 10px solid transparent;
+    margin-left: 5px;
+  }
+  .tc.video .dur {
+    position: absolute;
+    bottom: 4px; right: 5px;
+    background: rgba(0, 0, 0, 0.8);
+    color: #fff;
+    font-size: 5px;
+    padding: 1px 3px;
+    border-radius: 2px;
+    font-family: ui-monospace, monospace;
+  }
+
+  /* Hint chip */
+  .hint {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 18, 24, 0.75);
+    color: #cbd5e1;
+    font-size: 13px;
+    padding: 9px 16px;
+    border-radius: 999px;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 1000;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  .kbd {
+    font-family: ui-monospace, Menlo, monospace;
+    background: rgba(255, 255, 255, 0.1);
+    padding: 2px 7px;
+    border-radius: 4px;
+    color: #f1f5f9;
+    margin: 0 2px;
+  }
+</style>
+</head>
+<body>
+  <div class="page">
+    <aside>
+      <div class="sidebar-title">Getting Started</div>
+      <div class="nav-item">Introduction</div>
+      <div class="nav-item">Installation</div>
+      <div class="nav-item active">Quick Start</div>
+      <div class="nav-item">Configuration</div>
+      <div class="sidebar-title" style="margin-top: 28px;">API Reference</div>
+      <div class="nav-item">Client</div>
+      <div class="nav-item">Authentication</div>
+      <div class="nav-item">Endpoints</div>
+      <div class="nav-item">Webhooks</div>
+    </aside>
+    <main>
+      <div class="breadcrumb">Docs › Getting Started › Quick Start</div>
+      <h1>Building your first integration</h1>
+      <p class="lede">Walk through creating a minimal client, authenticating, and making your first request in under five minutes.</p>
+      <div>
+        <span class="tag">Tutorial</span>
+        <span class="tag" style="background: #fef3c7; color: #b45309;">5 min read</span>
+      </div>
+      <h2>Install the client</h2>
+      <p>Start by installing the official client library using your package manager. The library supports Node.js 18+ and has zero runtime dependencies outside the standard library.</p>
+      <pre><span class="c">// Initialize the client</span>
+<span class="k">import</span> { Client } <span class="k">from</span> <span class="s">'@acme/client'</span>;
+
+<span class="k">const</span> <span class="f">client</span> = <span class="k">new</span> Client({ token: process.env.TOKEN });
+<span class="k">await</span> client.<span class="f">ping</span>();</pre>
+      <h2>Send your first request</h2>
+      <p>With the client instantiated, you can now make authenticated calls. The library transparently handles retries, rate limiting, and cursor-based pagination.</p>
+      <pre><span class="k">const</span> <span class="f">users</span> = <span class="k">await</span> client.users.<span class="f">list</span>({ limit: <span class="s">50</span> });
+<span class="k">for</span> (<span class="k">const</span> user <span class="k">of</span> users) {
+  console.<span class="f">log</span>(user.email);
+}</pre>
+      <h2>Handling errors</h2>
+      <p>All client methods throw a typed <code>ClientError</code> on failure. The error object exposes the HTTP status, the server-provided error code, and a correlation id you can forward to support.</p>
+    </main>
+  </div>
+
+  <div class="backdrop">
+    <div class="row">
+      <div class="card current">
+        <div class="thumb">
+          <div class="tc docs">
+            <div class="h">Building your first integration</div>
+            <div class="l w70"></div>
+            <div class="l w55"></div>
+            <div class="l w70"></div>
+            <div class="b"></div>
+          </div>
+        </div>
+        <div class="meta">
+          <div class="fav" style="background: #4f46e5;"></div>
+          <div class="title">Docs — Quick Start</div>
+        </div>
+      </div>
+
+      <div class="card selected">
+        <div class="thumb">
+          <div class="tc code">
+            <div class="cl c1"></div>
+            <div class="cl c2"></div>
+            <div class="cl c3"></div>
+            <div class="cl c4"></div>
+            <div class="cl c2"></div>
+            <div class="cl c1"></div>
+            <div class="cl c3"></div>
+            <div class="cl c2"></div>
+          </div>
+        </div>
+        <div class="meta">
+          <div class="fav" style="background: #24292e;"></div>
+          <div class="title">acme/backend — PR #248</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="thumb">
+          <div class="tc search">
+            <div class="bar"></div>
+            <div class="res">
+              <div class="rt" style="width: 68%;"></div>
+              <div class="ru" style="width: 40%;"></div>
+              <div class="rd" style="width: 85%;"></div>
+              <div class="rd" style="width: 60%;"></div>
+            </div>
+            <div class="res">
+              <div class="rt" style="width: 55%;"></div>
+              <div class="ru" style="width: 32%;"></div>
+              <div class="rd" style="width: 80%;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="meta">
+          <div class="fav" style="background: #1a73e8;"></div>
+          <div class="title">async iterator best practices</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="thumb">
+          <div class="tc qa">
+            <div class="q"></div>
+            <div class="tags">
+              <div class="tg" style="background: #bae6fd;"></div>
+              <div class="tg" style="background: #bbf7d0;"></div>
+              <div class="tg" style="background: #fed7aa;"></div>
+            </div>
+            <div class="a" style="width: 90%;"></div>
+            <div class="a" style="width: 78%;"></div>
+            <div class="a" style="width: 60%;"></div>
+          </div>
+        </div>
+        <div class="meta">
+          <div class="fav" style="background: #f48024;"></div>
+          <div class="title">Memory leak with async streams</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="thumb">
+          <div class="tc video">
+            <div class="play"></div>
+            <div class="dur">14:32</div>
+          </div>
+        </div>
+        <div class="meta">
+          <div class="fav" style="background: #ef4444;"></div>
+          <div class="title">Debugging async code</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint">
+    Hold <span class="kbd">Alt</span><span class="kbd">Q</span> to pick · release <span class="kbd">Alt</span> to switch
+  </div>
+</body>
+</html>

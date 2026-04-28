@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Recent Tabs Picker Options</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+      padding: 20px 24px;
+      max-width: 480px;
+      color: #1f2937;
+    }
+    h2 {
+      margin: 0 0 16px;
+      font-size: 16px;
+    }
+    .option {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 0;
+    }
+    .option input[type="checkbox"] {
+      margin-top: 2px;
+    }
+    .option-label {
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .hint {
+      color: #6b7280;
+      font-size: 12px;
+      margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+  <h2>Recent Tabs Picker</h2>
+  <label class="option">
+    <input type="checkbox" id="backdropBlur">
+    <span class="option-label">
+      Blur background when overlay is shown
+      <div class="hint">When enabled, the page behind the tab switcher is blurred and dimmed. When disabled, only the card row is shown over the page.</div>
+    </span>
+  </label>
+  <label class="option">
+    <select id="maxRecent">
+      <option value="3">3</option>
+      <option value="5">5</option>
+      <option value="7">7</option>
+      <option value="10">10</option>
+    </select>
+    <span class="option-label">
+      Number of tabs to show
+      <div class="hint">How many recent tabs appear in the picker, including the current tab. Default is 5.</div>
+    </span>
+  </label>
+  <script src="options.js"></script>
+</body>
+</html>
